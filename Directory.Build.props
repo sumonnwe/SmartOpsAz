@@ -1,7 +1,11 @@
 <Project>
 
-  <PropertyGroup>
-
+  <PropertyGroup Condition="'$(DOTNET_RUNNING_IN_CONTAINER)' == 'true'">
+ 
+	<EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+	
+    <EnableSourceLink>false</EnableSourceLink>
+	
     <!-- All projects use .NET 8 -->
     <TargetFramework>net8.0</TargetFramework>
 

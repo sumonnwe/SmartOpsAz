@@ -48,11 +48,18 @@ RUN dotnet build "IdentityService.Api.csproj" -c Release -o /app/build --no-rest
 # ==========================================
 FROM build AS migration
 
+# Prevent SourceLink/Git metadata errors during EF design-time builds
+ENV EnableSourceControlManagerQueries=false
+ENV EnableSourceLink=false
+
+# Use a neutral directory for global tool installation
+WORKDIR /tmp
+
 # Install EF Core CLI compatible with EF Core 9
 RUN dotnet tool install --global dotnet-ef --version 9.0.0
 
 # Make dotnet-ef accessible
-ENV PATH="/root/.dotnet/tools:${PATH}"
+ENV PATH="${PATH}:/root/.dotnet/tools"
 
 # Set working directory to solution root
 WORKDIR /src

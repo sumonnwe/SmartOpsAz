@@ -203,3 +203,4 @@ public sealed class InventoryController : ControllerBase
         return Ok(result);
     }
 }
+ 

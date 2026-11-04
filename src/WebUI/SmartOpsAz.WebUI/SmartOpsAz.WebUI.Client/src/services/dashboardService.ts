@@ -1,24 +1,24 @@
-import { apiClient } from './apiClient'
-import { apiConfig } from '../config/apiConfig'
+import apiClient from './api-client'
 
 export interface DashboardSummary {
-  totalAssets: number
-  totalDevices: number
-  onlineDevices: number
-  offlineDevices: number
+    totalDevices: number
+    onlineDevices: number
+    offlineDevices: number
+    activeAlerts: number
+    maintenanceOverdue: number
+    widgets: Widget[]
+}
+
+export interface Widget {
+    id: string
+    title: string
+    type: string
+    data: Record<string, unknown>
 }
 
 export const dashboardService = {
-  async getSummary(): Promise<DashboardSummary> {
-    const response = await apiClient.get<DashboardSummary>(
-      'dashboard',
-      apiConfig.services.dashboard.endpoints.summary
-    )
-
-    if (response.error) {
-      throw response.error
+    async getDashboardSummary(): Promise<DashboardSummary> {
+        const response = await apiClient.get<DashboardSummary>('/api/v1/dashboard/summary')
+        return response.data
     }
-
-    return response.data!
-  }
 }

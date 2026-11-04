@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   device-migration:
     container_name: smartops-device-migration
@@ -79,7 +77,117 @@ services:
     restart: "no"
     networks:
       - smartops-network
+      
+  notification-migration:
+    container_name: smartops-notification-migration
+    build:
+      context: .
+      dockerfile: src/NotificationService/NotificationService.Dockerfile
+      target: migration
+    environment:
+       ASPNETCORE_ENVIRONMENT: Development
+       ConnectionStrings__NotificationDatabase: "Host=notification-postgres;Username=postgres;Password=postgres;Port=5432;Database=notificationdb"
+    command:
+      - dotnet
+      - ef
+      - database
+      - update
+      - --project
+      - src/NotificationService/NotificationService.Infrastructure/NotificationService.Infrastructure.csproj
+      - --startup-project
+      - src/NotificationService/NotificationService.Api/NotificationService.Api.csproj
+      - --context
+      - NotificationDbContext
+    depends_on:
+      notification-postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - smartops-network
+      
+  accessmonitor-migration:
+    container_name: smartops-accessmonitor-migration
+    build:
+      context: .
+      dockerfile: src/AccessMonitoringService/AccessMonitoringService.Dockerfile
+      target: migration
+    environment:
+       ASPNETCORE_ENVIRONMENT: Development
+       ConnectionStrings__AccessmonitoringDatabase: "Host=accessmonitor-postgres;Username=postgres;Password=postgres;Port=5432;Database=accessmonitordb"
+    command:
+      - dotnet
+      - ef
+      - database
+      - update
+      - --project
+      - src/AccessMonitoringService/AccessMonitoringService.Infrastructure/AccessMonitoringService.Infrastructure.csproj
+      - --startup-project
+      - src/AccessMonitoringService/AccessMonitoringService.Api/AccessMonitoringService.Api.csproj
+      - --context
+      - AccessMonitoringDbContext
+    depends_on:
+      accessmonitor-postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - smartops-network
     
+  # Environment Service Migration (NEW)
+  environment-migration:
+    container_name: smartops-environment-migration
+    build:
+      context: .
+      dockerfile: src/EnvironmentService/EnvironmentService.Dockerfile
+      target: migration
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__EnvironmentDatabase: "Host=environment-postgres;Username=postgres;Password=postgres;Port=5432;Database=environmentdb;"
+    command:
+      - dotnet
+      - ef
+      - database
+      - update
+      - --project
+      - src/EnvironmentService/EnvironmentService.Infrastructure/EnvironmentService.Infrastructure.csproj
+      - --startup-project
+      - src/EnvironmentService/EnvironmentService.Api/EnvironmentService.Api.csproj
+      - --context
+      - EnvironmentDbContext
+    depends_on:
+      environment-postgres:
+        condition: service_healthy
+    networks:
+      - smartops-network
+    restart: "no"
+    
+  # Alert Service Migration (NEW)
+  alert-migration:
+    container_name: smartops-alert-migration
+    build:
+      context: .
+      dockerfile: src/AlertService/AlertService.Dockerfile
+      target: migration
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__AlertDatabase: "Host=alert-postgres;Username=postgres;Password=postgres;Port=5432;Database=alertdb;"
+    command:
+      - dotnet
+      - ef
+      - database
+      - update
+      - --project
+      - src/AlertService/AlertService.Infrastructure/AlertService.Infrastructure.csproj
+      - --startup-project
+      - src/AlertService/AlertService.Api/AlertService.Api.csproj
+      - --context
+      - AlertDbContext
+    depends_on:
+      alert-postgres:
+        condition: service_healthy
+    networks:
+      - smartops-network
+    restart: "no"
+  
   # IdentityService PostgreSQL
   identity-postgres:
     container_name: smartops-identity-postgres
@@ -139,12 +247,92 @@ services:
       retries: 5
     networks:
       - smartops-network
+      
+  notification-postgres:
+    container_name: smartops-notification-postgres
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: notificationdb
+    ports:
+      - "5435:5432"
+    volumes:
+      - notification-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smartops-network
+      
+  accessmonitor-postgres:
+    container_name: smartops-accessmonitor-postgres
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: accessmonitordb
+    ports:
+      - "5436:5432"
+    volumes:
+      - accessmonitor-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smartops-network
 
+  # Environment Service PostgreSQL (NEW)
+  environment-postgres:
+    container_name: smartops-environment-postgres
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: environmentdb
+    ports:
+      - "5437:5432"
+    volumes:
+      - environment-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smartops-network
+    
+  
+  # Alert Service PostgreSQL (NEW)
+  alert-postgres:
+    container_name: smartops-alert-postgres
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: alertdb
+    ports:
+      - "5438:5432"
+    volumes:
+      - alert-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smartops-network
+    
   # RabbitMQ (for future messaging)
   rabbitmq:  
     container_name: smartops-rabbitmq
     image: rabbitmq:3.13-management-alpine
     environment:
+      RABBITMQ_HOST: rabbitmq
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     ports:
@@ -159,7 +347,6 @@ services:
       retries: 5
     networks:
       - smartops-network
-
   # IdentityService API
   identity-api:
     container_name: smartops-identity-api
@@ -203,7 +390,7 @@ services:
     networks:
       - smartops-network
 
-  # DeviceService API (NEW)
+  # DeviceService API  
   device-api:
     container_name: smartops-device-api
     build:
@@ -241,7 +428,86 @@ services:
       retries: 3
     networks:
       - smartops-network 
+  
+  # NotificationService API  
+  notification-api:
+    container_name: smartops-notification-api
+    build:
+      context: .
+      dockerfile: src/NotificationService/NotificationService.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__NotificationDatabase: "Host=notification-postgres;User ID=postgres;Password=postgres;Port=5432;Database=notificationdb;Pooling=true;"
+      Jwt__Issuer: "https://localhost:5101"
+      Jwt__Audience: "smartops-api"
+      Jwt__SigningKey:  ${JWT_SIGNING_KEY}
+      InventoryService__BaseUrl: "http://inventory-api:8080"
+      DeviceService__BaseUrl: "http://device-api:8080"
+      DeviceService__OfflineThresholdSeconds: "300"
+      DeviceService__OfflineDetectionIntervalSeconds: "60"
+      DeviceService__Simulator__Enabled: "false"
+      RabbitMQ__Enabled: "true"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+      RabbitMQ__VirtualHost: "/"
+    ports:
+      - "5105:8080"
+    depends_on:
+      notification-migration:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - smartops-network 
+  
+  # AccessMonitoringService API
+  accessmonitor-api:
+    container_name: smartops-accessmonitor-api
+    build:
+      context: .
+      dockerfile: src/AccessMonitoringService/AccessMonitoringService.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__AccessmonitoringDatabase: "Host=accessmonitor-postgres;User ID=postgres;Password=postgres;Port=5432;Database=accessmonitordb;Pooling=true;"
+      Jwt__Issuer: "https://localhost:5101"
+      Jwt__Audience: "smartops-api"
+      Jwt__SigningKey:  ${JWT_SIGNING_KEY}
+      InventoryService__BaseUrl: "http://inventory-api:8080"
+      DeviceService__BaseUrl: "http://notification-api:8080"
+      DeviceService__OfflineThresholdSeconds: "300"
+      DeviceService__OfflineDetectionIntervalSeconds: "60"
+      DeviceService__Simulator__Enabled: "false"
+      RabbitMQ__Enabled: "true"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+      RabbitMQ__VirtualHost: "/"
+    ports:
+      - "5106:8080"
+    depends_on:
+      accessmonitor-migration:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - smartops-network 
       
+  
   # Dashboard API (NEW)
   dashboard-api:
     container_name: smartops-dashboard-api
@@ -281,17 +547,90 @@ services:
     networks:
       - smartops-network 
   
+  
+  
+  # Environment Service API 
+  environment-api:
+    container_name: smartops-environment-api
+    build:
+      context: .
+      dockerfile: src/EnvironmentService/EnvironmentService.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__EnvironmentDatabase: "Host=environment-postgres;User ID=postgres;Password=postgres;Port=5432;Database=environmentdb;Pooling=true;"
+      Jwt__Issuer: "https://localhost:5101"
+      Jwt__Audience: "smartops-api"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      RabbitMQ__Enabled: "true"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+      RabbitMQ__VirtualHost: "/"
+    ports:
+      - "5107:8080"
+    depends_on:
+      environment-migration:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - smartops-network
+  
+  
+  # WEB UI
   webui:
     container_name: smartops-webui
     build:
       context: .
-      dockerfile: src/WebUI/SmartOpsAz.WebUI/smartopsaz.webui.client/Dockerfile
+      dockerfile: src/WebUI/SmartOpsAz.WebUI/SmartOpsAz.WebUI.Client/Dockerfile
     ports:
       - "5173:80"
     restart: unless-stopped
     networks:
       - smartops-network
-
+ 
+  
+  # Alert Service API 
+  alert-api:
+    container_name: smartops-alert-api
+    build:
+      context: .
+      dockerfile: src/AlertService/AlertService.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__AlertDatabase: "Host=alert-postgres;User ID=postgres;Password=postgres;Port=5432;Database=alertdb;Pooling=true;"
+      Jwt__Issuer: "https://localhost:5101"
+      Jwt__Audience: "smartops-api"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      RabbitMQ__Enabled: "true"
+      RabbitMQ__Host: "rabbitmq"
+      RabbitMQ__Port: "5672"
+      RabbitMQ__Username: "guest"
+      RabbitMQ__Password: "guest"
+      RabbitMQ__VirtualHost: "/"
+    ports:
+      - "5108:8080"
+    depends_on:
+      alert-migration:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - smartops-network
+    
   # Redis
   redis:
     image: redis:7-alpine
@@ -311,6 +650,10 @@ volumes:
   identity-postgres-data:
   inventory-postgres-data:
   device-postgres-data:
+  notification-postgres-data:
+  accessmonitor-postgres-data:
+  environment-postgres-data:
+  alert-postgres-data:
   rabbitmq-data:
   redis-data:
 

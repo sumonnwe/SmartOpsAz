@@ -48,7 +48,9 @@ public sealed class AssignDepartmentHandler : IRequestHandler<AssignDepartmentCo
                     movementEvent.FromLocation,
                     movementEvent.ToLocation,
                     movementEvent.OccurredAt,
-                    cancellationToken);
+                    userId: null,
+                    notes: "Department assignment",
+                    cancellationToken: cancellationToken);
             }
         }
 

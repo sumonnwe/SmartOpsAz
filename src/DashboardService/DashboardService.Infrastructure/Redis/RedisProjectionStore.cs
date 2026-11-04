@@ -112,12 +112,12 @@ public sealed class RedisProjectionStore : IRedisProjectionStore
         }
     }
 
-    public async Task<int> CountAssetsByStatusAsync(string status, CancellationToken cancellationToken = default)
+    public async Task<int> CountAssetsByStatusAsync(int status, CancellationToken cancellationToken = default)
     {
         try
         {
             var assets = await GetAllAssetsAsync(cancellationToken);
-            return assets.Count(a => a.Status.Equals(status, StringComparison.OrdinalIgnoreCase));
+            return assets.Count(a => a.Status == status);
         }
         catch (Exception ex)
         {

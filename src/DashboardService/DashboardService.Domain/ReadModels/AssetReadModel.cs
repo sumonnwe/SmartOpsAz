@@ -5,56 +5,60 @@ namespace DashboardService.Domain.ReadModels;
 /// Persisted in Redis for fast access.
 /// This is not a domain entity but a projection for read-side operations.
 /// </summary>
-public sealed record AssetReadModel
+public sealed class AssetReadModel
 {
     /// <summary>
     /// Unique identifier for the asset.
     /// </summary>
-    public Guid AssetId { get; init; }
+    public Guid AssetId { get; set; }
 
     /// <summary>
-    /// Human-readable name of the asset.
+    /// Asset tag/identifier for tracking.
     /// </summary>
-    public string AssetName { get; init; } = null!;
+    public string AssetTag { get; set; } = null!;
 
     /// <summary>
     /// Unique serial number for the asset.
     /// </summary>
-    public string SerialNumber { get; init; } = null!;
+    public string SerialNumber { get; set; } = null!;
+
+    /// <summary>
+    /// Human-readable name of the asset.
+    /// </summary>
+    public string DeviceName { get; set; } = null!;
 
     /// <summary>
     /// Type of asset (e.g., "Monitor", "Pump", "Bed").
     /// </summary>
-    public string AssetType { get; init; } = null!;
+    public string? DeviceType { get; set; }
 
     /// <summary>
-    /// Current status: Available, InUse, Maintenance, Offline, Retired.
+    /// Current status: 0=Available, 1=InUse, 2=Maintenance, 3=Offline, 4=Retired.
     /// </summary>
-    public string Status { get; init; } = "Available";
+    public int Status { get; set; } = 0;
 
     /// <summary>
-    /// Department ID the asset is assigned to.
+    /// Department name/identifier the asset is assigned to.
     /// </summary>
-    public Guid? DepartmentId { get; init; }
+    public string? Department { get; set; }
 
     /// <summary>
-    /// Location ID where the asset is currently located.
+    /// Location where the asset is currently located.
     /// </summary>
-    public Guid? LocationId { get; init; }
+    public string? Location { get; set; }
 
     /// <summary>
     /// UTC timestamp when asset was created.
     /// </summary>
-    public DateTimeOffset CreatedAtUtc { get; init; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
 
     /// <summary>
     /// UTC timestamp when asset was last updated.
     /// </summary>
-    public DateTimeOffset? UpdatedAtUtc { get; init; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
 
     /// <summary>
-    /// Event version for idempotency and ordering.
-    /// Used to detect and skip duplicate or out-of-order events.
+    /// Flag indicating if asset is deleted/retired.
     /// </summary>
-    public long EventVersion { get; init; }
+    public bool IsDeleted { get; set; }
 }

@@ -48,10 +48,17 @@ public static class DependencyInjection
             services.AddMassTransit(x =>
             {
                 var rabbitHost = configuration["RabbitMQ:Host"] ?? "localhost";
-                var rabbitPort = configuration["RabbitMQ:Port"] ?? "5672";
+                var rabbitPortStr = configuration["RabbitMQ:Port"] ?? "5672";
                 var rabbitUser = configuration["RabbitMQ:Username"] ?? "guest";
                 var rabbitPassword = configuration["RabbitMQ:Password"] ?? "guest";
                 var rabbitVhost = configuration["RabbitMQ:VHost"] ?? "/";
+
+                // Parse port as integer and validate range
+                if (!int.TryParse(rabbitPortStr, out var rabbitPort) || rabbitPort < 1 || rabbitPort > 65535)
+                {
+                    throw new InvalidOperationException(
+                        $"RabbitMQ:Port configuration is invalid. Expected an integer between 1 and 65535, got '{rabbitPortStr}'.");
+                }
 
                 // Add consumers for incoming events
                 x.AddConsumer<DeviceOfflineConsumer>();
@@ -59,7 +66,8 @@ public static class DependencyInjection
 
                 x.UsingRabbitMq((context, cfg) =>
                 {
-                    cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
+                    // Use URI-based host configuration with explicit port and virtual host
+                    cfg.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/{rabbitVhost}"), h =>
                     {
                         h.Username(rabbitUser);
                         h.Password(rabbitPassword);

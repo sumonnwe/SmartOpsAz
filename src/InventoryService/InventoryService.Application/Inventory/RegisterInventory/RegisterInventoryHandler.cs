@@ -12,11 +12,16 @@ namespace InventoryService.Application.Inventory.RegisterInventory;
 public sealed class RegisterInventoryHandler : IRequestHandler<RegisterInventory, RegisterInventoryResult>
 {
     private readonly IInventoryRepository _repository;
+    private readonly IEventPublisher _eventPublisher;
     private readonly ILogger<RegisterInventoryHandler> _logger;
 
-    public RegisterInventoryHandler(IInventoryRepository repository, ILogger<RegisterInventoryHandler> logger)
+    public RegisterInventoryHandler(
+        IInventoryRepository repository,
+        IEventPublisher eventPublisher,
+        ILogger<RegisterInventoryHandler> logger)
     {
         _repository = repository;
+        _eventPublisher = eventPublisher;
         _logger = logger;
     }
 
@@ -36,6 +41,19 @@ public sealed class RegisterInventoryHandler : IRequestHandler<RegisterInventory
 
         // Persist
         await _repository.AddAsync(inventory, cancellationToken);
+
+        // Publish integration event for DashboardService
+        var correlationId = Guid.NewGuid();
+        await _eventPublisher.PublishInventoryAssetCreatedAsync(
+            inventory.Id,
+            inventory.AssetTag,
+            inventory.SerialNumber,
+            inventory.DeviceName,
+            inventory.DeviceType,
+            (int)inventory.Status,
+            DateTimeOffset.UtcNow,
+            correlationId,
+            cancellationToken);
 
         return new RegisterInventoryResult
         {

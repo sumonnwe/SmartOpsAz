@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DashboardService.Domain\DashboardService.Domain.csproj" />
     <ProjectReference Include="..\DashboardService.Infrastructure\DashboardService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\SmartOpsAz.IntegrationEvents\SmartOpsAz.IntegrationEvents.csproj" />
   </ItemGroup>
 
   <ItemGroup>

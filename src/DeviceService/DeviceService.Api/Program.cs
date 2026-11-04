@@ -4,6 +4,7 @@ using DeviceService.Application.Interfaces;
 using DeviceService.Application.Validators;
 using DeviceService.Infrastructure;
 using DeviceService.Infrastructure.Messaging;
+using DeviceService.Infrastructure.Messaging.Consumers;
 using DeviceService.Infrastructure.Persistence;
 using DeviceService.Infrastructure.Repositories;
 using DeviceService.Infrastructure.Workers;
@@ -71,6 +72,7 @@ builder.Services.AddDeviceInfrastructure(builder.Configuration);
 var rabbitEnabled =
            builder.Configuration.GetValue<bool>("RabbitMQ:Enabled", false);
 
+ 
 if (rabbitEnabled)
 {
     builder.Services.AddMassTransit(x =>
@@ -89,6 +91,8 @@ if (rabbitEnabled)
                 h.Password(password);
             });
         });
+
+        x.AddConsumer<AssetRetiredConsumer>();
     });
 
     builder.Services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();

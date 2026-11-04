@@ -5,6 +5,7 @@
   <ItemGroup>
     <!-- Core NuGet/Roslyn packages -->
     <!-- Microsoft -->
+    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="6.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.11" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.12" />
@@ -15,6 +16,7 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.12" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="9.0.0" /> 
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="9.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="9.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.0" />
@@ -27,8 +29,8 @@
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity" Version="2.3.13" />
-	<PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="9.0.21" />
-	<PackageVersion Include="Microsoft.AspNetCore.SpaProxy" Version="9.0.21" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="9.0.21" />
+    <PackageVersion Include="Microsoft.AspNetCore.SpaProxy" Version="9.0.21" />
     <PackageVersion Include="Microsoft.OpenApi" Version="1.6.31" />
     <PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" />
@@ -40,6 +42,7 @@
     <!-- Validation and API documentation -->
     <PackageVersion Include="FluentValidation" Version="11.9.2" />
     <PackageVersion Include="FluentValidation.AspNetCore" Version="11.3.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="11.9.2" />
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="9.0.6" />
     <!-- Messaging and events -->
     <PackageVersion Include="MassTransit" Version="8.1.0" />
@@ -54,7 +57,8 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="2.5.3" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Testcontainers" Version="3.7.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="3.7.0" />
-    <PackageVersion Include="Testcontainers.RabbitMq" Version="3.7.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="3.7.0" /> 
+    <PackageVersion Include="Testcontainers.RabbitMq" Version="3.7.0" /> 
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.12" /> 
   </ItemGroup>
 </Project>

@@ -37,10 +37,10 @@ public sealed class GetDashboardSummaryHandler : IRequestHandler<GetDashboardSum
             var onlineDevices = await _projectionStore.CountDevicesByStatusAsync("Online", cancellationToken);
             var offlineDevices = await _projectionStore.CountDevicesByStatusAsync("Offline", cancellationToken);
 
-            var assetsInUse = await _projectionStore.CountAssetsByStatusAsync("InUse", cancellationToken);
-            var availableAssets = await _projectionStore.CountAssetsByStatusAsync("Available", cancellationToken);
-            var assetsInMaintenance = await _projectionStore.CountAssetsByStatusAsync("Maintenance", cancellationToken);
-            var retiredAssets = await _projectionStore.CountAssetsByStatusAsync("Retired", cancellationToken);
+            var assetsInUse = await _projectionStore.CountAssetsByStatusAsync(1, cancellationToken);
+            var availableAssets = await _projectionStore.CountAssetsByStatusAsync(0, cancellationToken);
+            var assetsInMaintenance = await _projectionStore.CountAssetsByStatusAsync(2, cancellationToken);
+            var retiredAssets = await _projectionStore.CountAssetsByStatusAsync(4, cancellationToken);
 
             var operationalSummary = GenerateOperationalSummary(
                 totalAssets, totalDevices, onlineDevices, offlineDevices);

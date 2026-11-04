@@ -38,7 +38,7 @@ Available, In Use, Maintenance, Offline, Retired
 - Device Online/Offline status   **
 - Offline for >5 minutes raises DeviceOffline event.   ??
 
-4. Temperature Monitoring
+4. Temperature Monitoring (Environment Monitoring Service)
 - Store one-minute sensor readings
 - Threshold configurable
 - Generate TemperatureAlert event
@@ -88,7 +88,7 @@ Week2
   InventoryTransferred      **
   DeviceOffline   **
   TemperatureAlert  ?? 
-- Consumer updates dashboard cache    ??
+- Consumer updates dashboard cache   **
 
 Week3
 - Azure App Service
@@ -167,3 +167,77 @@ Incomplete / missing Week‑1 features (based on current code)
 •	Not present in the shown files.
 •	Authorization for Retire:
 •	Not enforced at domain or application layer in shown code (this should be in application/API).
+
+### Suggested Improvements
+
+1. Asset History Tracking
+   - File: src/InventoryService/InventoryService.Infrastructure/Persistence/Entities/InventoryMovementHistoryEntity.cs
+   - Create append-only history table
+   - Track: AssetId, FromLocation, ToLocation, FromDepartment, ToDepartment, Timestamp, UserId
+   - Add repository method: GetAssetHistory(assetId)
+   
+2. Retire Device Authorization
+   - File: src/InventoryService/InventoryService.Api/Controllers/InventoryController.cs
+   - Add [Authorize("BiomedicalEngineerOnly")] to Retire endpoint
+   
+3. Prevent Retired Asset Assignment
+   - File: src/InventoryService/InventoryService.Domain/Entities/InventoryItem.cs
+   - Add domain rule: throw exception if Status == Retired and attempting to assign
+
+✅ IMPLEMENTED:
+  ├─ IdentityService (complete)
+  ├─ InventoryService (complete except: history, retire auth)
+  ├─ DeviceService (complete)
+  ├─ DashboardService (complete, awaiting downstream events)
+  └─ RabbitMQ + MassTransit infrastructure
+
+❌ NOT IMPLEMENTED:
+  ├─ EnvironmentService
+  ├─ AlertService
+  ├─ NotificationService (Dockerfile only)
+  └─ AccessMonitoringService (Dockerfile only)
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         SMARTOPS PLATFORM                        │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────┐  │
+│  │  IdentityService (JWT)         │  │    Inventory Service │  │
+│  │  - Login                        │  │    - Asset CRUD      │  │
+│  │  - Token issuance              │  │    - Transfer        │  │
+│  │  - Role management             │  │    - Retire          │  │
+│  └──────────────┘                 │  │    - History         │  │
+│                                   │  └──────────────────────┘  │
+│  ┌────────────────┐               │  ┌──────────────────────┐  │
+│  │ Device Service │               │  │Environment Service  │  │
+│  │ - Registration │               │  │ - Temperature sensor │  │
+│  │ - Heartbeat    │               │  │ - Threshold config   │  │
+│  │ - Offline det. │               │  │ - Alert publishing   │  │
+│  └────────────────┘               │  └──────────────────────┘  │
+│         ↓                         │         ↓                  │
+│   (DeviceOffline)                 │ (TemperatureAlert)         │
+│         ↓                         │         ↓                  │
+│      RabbitMQ ←────────────────────────────────────────────→   │
+│         ↑                         │         ↑                  │
+│         └─────────────────────────┼─────────────────────────┘  │
+│                     ↓             │             ↓              │
+│          ┌──────────────────┐     │  ┌──────────────────┐      │
+│          │  Alert Service   │◄────┼──┤ Dashboard Service│      │
+│          │ - Create alerts  │     │  │ - Real-time dash│      │
+│          │ - Acknowledge    │     │  │ - Redis cache    │      │
+│          │ - Resolve        │     │  └──────────────────┘      │
+│          └────────┬─────────┘     │                            │
+│                   ↓               │                            │
+│         (AlertRaised event)       │                            │
+│                   ↓               │                            │
+│       ┌─────────────────────┐    │                            │
+│       │Notification Service │    │                            │
+│       │ - Email simulation  │    │                            │
+│       │ - Teams simulation  │    │                            │
+│       │ - Log notification  │    │                            │
+│       └─────────────────────┘    │                            │
+│                   ↓               │                            │
+│         (NotificationSent)        │                            │
+│                                   │                            │
+│  PostgreSQL × 5 | Redis | RabbitMQ                            │
+└─────────────────────────────────────────────────────────────────┘

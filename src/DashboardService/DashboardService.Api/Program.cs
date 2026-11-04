@@ -26,46 +26,54 @@ var rabbitMQEnabled = builder.Configuration.GetValue<bool>("RabbitMQ:Enabled", t
 if (rabbitMQEnabled)
 {
     builder.Services.AddMassTransit(x =>
-    {
-        var rabbitHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "localhost";
-        var rabbitPort = builder.Configuration.GetValue<ushort>("RabbitMQ:Port", 5672);
-        var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "guest";
-        var rabbitPassword = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "guest";
-        var rabbitVhost = builder.Configuration.GetValue<string>("RabbitMQ:VirtualHost") ?? "/";
-
-        x.AddConsumer<DeviceOfflineConsumer>();
-        x.AddConsumer<DeviceRecoveredConsumer>();
-        x.AddConsumer<DeviceRegisteredConsumer>();
-        x.AddConsumer<DeviceHeartbeatReceivedConsumer>();
-
-        x.UsingRabbitMq((context, cfg) =>
         {
-            cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
+            var rabbitHost = builder.Configuration.GetValue<string>("RabbitMQ:Host") ?? "localhost";
+            var rabbitPort = builder.Configuration.GetValue<ushort>("RabbitMQ:Port", 5672);
+            var rabbitUser = builder.Configuration.GetValue<string>("RabbitMQ:Username") ?? "guest";
+            var rabbitPassword = builder.Configuration.GetValue<string>("RabbitMQ:Password") ?? "guest";
+            var rabbitVhost = builder.Configuration.GetValue<string>("RabbitMQ:VirtualHost") ?? "/";
+
+            // Device consumers
+            x.AddConsumer<DeviceOfflineConsumer>();
+            x.AddConsumer<DeviceRecoveredConsumer>();
+            x.AddConsumer<DeviceRegisteredConsumer>();
+            x.AddConsumer<DeviceHeartbeatReceivedConsumer>();
+
+            // Inventory asset consumers
+            x.AddConsumer<InventoryAssetCreatedConsumer>();
+            x.AddConsumer<InventoryAssetUpdatedConsumer>();
+            x.AddConsumer<InventoryAssetTransferredConsumer>();
+            x.AddConsumer<InventoryAssetRetiredConsumer>();
+            x.AddConsumer<InventoryAssetMaintainedConsumer>();
+
+            x.UsingRabbitMq((context, cfg) =>
             {
-                h.Username(rabbitUser);
-                h.Password(rabbitPassword);
+                cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
+                {
+                    h.Username(rabbitUser);
+                    h.Password(rabbitPassword);
+                });
+
+                // Configure all consumers
+                cfg.ConfigureEndpoints(context);
+
+                // Retry policy: exponential backoff
+                cfg.UseMessageRetry(r =>
+                {
+                    r.Exponential(
+                        retryLimit: 3,
+                        minInterval: TimeSpan.FromMilliseconds(100),
+                        maxInterval: TimeSpan.FromSeconds(10),
+                        intervalDelta: TimeSpan.FromMilliseconds(50));
+                });
+
+                // In-memory outbox for reliable consuming
+                cfg.UseInMemoryOutbox();
+
+                // Structured logging
+                //cfg.ConnectEndpointConfigurationObserver(new EndpointConfigurationObserver());
             });
-
-            // Configure all consumers
-            cfg.ConfigureEndpoints(context);
-
-            // Retry policy: exponential backoff
-            cfg.UseMessageRetry(r =>
-            {
-                r.Exponential(
-                    retryLimit: 3,
-                    minInterval: TimeSpan.FromMilliseconds(100),
-                    maxInterval: TimeSpan.FromSeconds(10),
-                    intervalDelta: TimeSpan.FromMilliseconds(50));
-            });
-
-            // In-memory outbox for reliable consuming
-            cfg.UseInMemoryOutbox();
-
-            // Structured logging
-            //cfg.ConnectEndpointConfigurationObserver(new EndpointConfigurationObserver());
         });
-    });
 }
  
 

@@ -159,4 +159,13 @@ public class IoTDevice
         if (memory.HasValue && (memory < 0 || memory > 100))
             throw new DomainException("Device.InvalidMemory", "MemoryUsagePercentage must be between 0 and 100.");
     }
+
+    public void UnlinkFromInventory(DateTimeOffset now)
+    {
+        if (LinkedAssetId.HasValue)
+        {
+            LinkedAssetId = null;
+            UpdatedAtUtc = now;
+        }
+    }
 }

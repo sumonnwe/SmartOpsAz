@@ -13,7 +13,7 @@ public interface IRedisProjectionStore
     Task<AssetReadModel?> GetAssetAsync(Guid assetId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<AssetReadModel>> GetAllAssetsAsync(CancellationToken cancellationToken = default);
     Task UpdateAssetAsync(AssetReadModel asset, CancellationToken cancellationToken = default);
-    Task<int> CountAssetsByStatusAsync(string status, CancellationToken cancellationToken = default);
+    Task<int> CountAssetsByStatusAsync(int status, CancellationToken cancellationToken = default);
 
     // Device operations
     Task<bool> DeviceExistsAsync(Guid deviceId, CancellationToken cancellationToken = default);

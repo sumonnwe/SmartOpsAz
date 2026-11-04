@@ -10,7 +10,7 @@ using Xunit;
 
 namespace InventoryService.Tests.Application;
 
-internal class RegisterInmemoryInventoryRepository : IInventoryRepository
+internal class InMemoryInventoryRepository : IInventoryRepository
 {
     private readonly System.Collections.Generic.List<InventoryItem> _items = new();
 
@@ -45,7 +45,7 @@ internal class RegisterInmemoryInventoryRepository : IInventoryRepository
         return Task.FromResult(_items.Any(x => x.SerialNumber == serialNumber));
     }
 
-    public Task<(List<InventoryItem> Items, int TotalCount)> SearchAsync(
+    public Task<(System.Collections.Generic.List<InventoryItem> Items, int TotalCount)> SearchAsync(
         string? search, int? status, string? department, string? location, string? deviceType,
         int page, int pageSize, CancellationToken cancellationToken)
     {
@@ -56,13 +56,32 @@ internal class RegisterInmemoryInventoryRepository : IInventoryRepository
     }
 }
 
+internal class NoOpEventPublisher : IEventPublisher
+{
+    public Task PublishInventoryAssetCreatedAsync(Guid assetId, string assetTag, string serialNumber, string deviceName, string? deviceType, int status, DateTimeOffset createdAtUtc, Guid correlationId, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task PublishInventoryAssetUpdatedAsync(Guid assetId, string assetTag, string deviceName, string? deviceType, int status, DateTimeOffset updatedAtUtc, Guid correlationId, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task PublishInventoryAssetTransferredAsync(Guid assetId, string assetTag, string deviceName, string? previousLocation, string? newLocation, int status, DateTimeOffset transferredAtUtc, Guid correlationId, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task PublishInventoryAssetRetiredAsync(Guid assetId, string assetTag, string deviceName, string serialNumber, string? retirementReason, DateTimeOffset retiredAtUtc, Guid correlationId, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    public Task PublishInventoryAssetMaintainedAsync(Guid assetId, string assetTag, string deviceName, string? maintenanceReason, DateTimeOffset? expectedCompletionAtUtc, DateTimeOffset maintainedAtUtc, Guid correlationId, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+}
+
 public class RegisterInventoryTests
 {
     [Fact]
     public async Task Handle_NewInventory_Succeeds()
     {
         var repo = new InMemoryInventoryRepository();
-        var handler = new RegisterInventoryHandler(repo, NullLogger<RegisterInventoryHandler>.Instance);
+        var eventPublisher = new NoOpEventPublisher();
+        var handler = new RegisterInventoryHandler(repo, eventPublisher, NullLogger<RegisterInventoryHandler>.Instance);
 
         var cmd = new RegisterInventory
         {
@@ -82,11 +101,12 @@ public class RegisterInventoryTests
     public async Task Handle_DuplicateAssetTag_Throws()
     {
         var repo = new InMemoryInventoryRepository();
+        var eventPublisher = new NoOpEventPublisher();
         // pre-add item with same asset tag
         var existing = InventoryItem.Register("AT-200", "SN-200", "Device");
         await repo.AddAsync(existing, CancellationToken.None);
 
-        var handler = new RegisterInventoryHandler(repo, NullLogger<RegisterInventoryHandler>.Instance);
+        var handler = new RegisterInventoryHandler(repo, eventPublisher, NullLogger<RegisterInventoryHandler>.Instance);
 
         var cmd = new RegisterInventory
         {

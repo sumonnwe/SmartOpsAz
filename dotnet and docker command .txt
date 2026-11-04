@@ -89,6 +89,7 @@ docker compose build --no-cache
 
 //remove containers, networks, and Compose-managed volumes:
 docker compose down -v --remove-orphans
+
 //confirm the database volumnes were removed
 docker volume ls
 
@@ -101,9 +102,15 @@ docker compose up -d --force-recreate
 //rebuild specific image
 docker compose build --no-cache device-api
 docker compose up -d --force-recreate device-api
+docker compose build --no-cache identity-api
+docker compose up -d --force-recreate identity-api
 
 //test stop service to check MassTransit is working to wait consumer microservies 
 docker compose stop dashboard-api
+
+//Rebuild and test the image 
+docker compose --progress plain build inventory-migration
+docker compose --progress plain build device-migration
 ///////////
 
 git add src/WebUI/

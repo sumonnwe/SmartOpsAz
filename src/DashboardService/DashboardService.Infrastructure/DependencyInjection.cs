@@ -39,7 +39,7 @@ public static class DependencyInjection
     public static IServiceCollection AddDashboardConsumers(
         this IServiceCollection services)
     {
-        // Consumers will be registered here in Stage 4
+        // Consumers are registered in Program.cs to avoid circular dependencies
         return services;
     }
 }

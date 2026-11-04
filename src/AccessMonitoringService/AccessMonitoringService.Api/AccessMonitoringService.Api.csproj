@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Swashbuckle.AspNetCore"  />
+    <PackageReference Include="MediatR"  />
+    <PackageReference Include="FluentValidation.AspNetCore"  />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"   />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens"   />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt"  />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AccessMonitoringService.Application\AccessMonitoringService.Application.csproj" />
+    <ProjectReference Include="..\AccessMonitoringService.Contracts\AccessMonitoringService.Contracts.csproj" />
+    <ProjectReference Include="..\AccessMonitoringService.Infrastructure\AccessMonitoringService.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

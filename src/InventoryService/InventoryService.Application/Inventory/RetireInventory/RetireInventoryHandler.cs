@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
@@ -9,11 +10,16 @@ namespace InventoryService.Application.Inventory.RetireInventory;
 public sealed class RetireInventoryHandler : IRequestHandler<RetireInventoryCommand, bool>
 {
     private readonly IInventoryRepository _repository;
+    private readonly IEventPublisher _eventPublisher;
     private readonly ILogger<RetireInventoryHandler> _logger;
 
-    public RetireInventoryHandler(IInventoryRepository repository, ILogger<RetireInventoryHandler> logger)
+    public RetireInventoryHandler(
+        IInventoryRepository repository,
+        IEventPublisher eventPublisher,
+        ILogger<RetireInventoryHandler> logger)
     {
         _repository = repository;
+        _eventPublisher = eventPublisher;
         _logger = logger;
     }
 
@@ -28,6 +34,18 @@ public sealed class RetireInventoryHandler : IRequestHandler<RetireInventoryComm
         item.Retire();
 
         await _repository.UpdateAsync(item, cancellationToken);
+
+        // Publish integration event
+        var correlationId = Guid.NewGuid();
+        await _eventPublisher.PublishInventoryAssetRetiredAsync(
+            item.Id,
+            item.AssetTag,
+            item.DeviceName,
+            item.SerialNumber,
+            "Asset retired from inventory",
+            DateTimeOffset.UtcNow,
+            correlationId,
+            cancellationToken);
 
         return true;
     }

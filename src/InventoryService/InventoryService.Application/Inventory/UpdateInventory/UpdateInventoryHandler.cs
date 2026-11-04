@@ -1,4 +1,5 @@
 //csharp src/InventoryService/InventoryService.Application/Inventory/UpdateInventory/UpdateInventoryHandler.cs
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
@@ -11,11 +12,16 @@ namespace InventoryService.Application.Inventory.UpdateInventory;
 public sealed class UpdateInventoryHandler : IRequestHandler<UpdateInventoryCommand, bool>
 {
     private readonly IInventoryRepository _repository;
+    private readonly IEventPublisher _eventPublisher;
     private readonly ILogger<UpdateInventoryHandler> _logger;
 
-    public UpdateInventoryHandler(IInventoryRepository repository, ILogger<UpdateInventoryHandler> logger)
+    public UpdateInventoryHandler(
+        IInventoryRepository repository,
+        IEventPublisher eventPublisher,
+        ILogger<UpdateInventoryHandler> logger)
     {
         _repository = repository;
+        _eventPublisher = eventPublisher;
         _logger = logger;
     }
 
@@ -30,6 +36,18 @@ public sealed class UpdateInventoryHandler : IRequestHandler<UpdateInventoryComm
         item.UpdateDetails(request.DeviceName, request.DeviceType);
 
         await _repository.UpdateAsync(item, cancellationToken);
+
+        // Publish integration event
+        var correlationId = Guid.NewGuid();
+        await _eventPublisher.PublishInventoryAssetUpdatedAsync(
+            item.Id,
+            item.AssetTag,
+            item.DeviceName,
+            item.DeviceType,
+            (int)item.Status,
+            DateTimeOffset.UtcNow,
+            correlationId,
+            cancellationToken);
 
         return true;
     }

@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
@@ -10,15 +11,18 @@ public sealed class TransferLocationHandler : IRequestHandler<TransferLocationCo
 {
     private readonly IInventoryRepository _repository;
     private readonly IInventoryMovementRepository _movementRepository;
+    private readonly IEventPublisher _eventPublisher;
     private readonly ILogger<TransferLocationHandler> _logger;
 
     public TransferLocationHandler(
         IInventoryRepository repository,
         IInventoryMovementRepository movementRepository,
+        IEventPublisher eventPublisher,
         ILogger<TransferLocationHandler> logger)
     {
         _repository = repository;
         _movementRepository = movementRepository;
+        _eventPublisher = eventPublisher;
         _logger = logger;
     }
 
@@ -28,6 +32,8 @@ public sealed class TransferLocationHandler : IRequestHandler<TransferLocationCo
 
         var item = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (item is null) return false;
+
+        var previousLocation = item.Location;
 
         // Domain enforces business rules (deleted, retired checks)
         item.TransferLocation(request.Location);
@@ -48,11 +54,26 @@ public sealed class TransferLocationHandler : IRequestHandler<TransferLocationCo
                     movementEvent.FromLocation,
                     movementEvent.ToLocation,
                     movementEvent.OccurredAt,
-                    cancellationToken);
+                    userId: null,
+                    notes: "Location transfer",
+                    cancellationToken: cancellationToken);
             }
         }
 
         item.ClearEvents();
+
+        // Publish integration event
+        var correlationId = Guid.NewGuid();
+        await _eventPublisher.PublishInventoryAssetTransferredAsync(
+            item.Id,
+            item.AssetTag,
+            item.DeviceName,
+            previousLocation,
+            item.Location,
+            (int)item.Status,
+            DateTimeOffset.UtcNow,
+            correlationId,
+            cancellationToken);
 
         return true;
     }
