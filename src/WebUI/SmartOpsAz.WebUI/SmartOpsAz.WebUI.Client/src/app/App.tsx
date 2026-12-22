@@ -2,6 +2,7 @@
 import { RouterProvider } from 'react-router-dom'
 import { ThemeProvider, createTheme, CssBaseline } from '@mui/material'
 import { AuthProvider } from '../features/auth/context/AuthContext'
+import { ToastProvider } from '../features/dashboard/contexts/ToastContext'
 import { router } from './router'
 
 const theme = createTheme({
@@ -34,7 +35,9 @@ function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <AuthProvider>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </AuthProvider>
     </ThemeProvider>
   )

@@ -1,11 +1,69 @@
-import React, { useState } from 'react'
+import React, { useState, useCallback } from 'react'
 import { useAlerts } from '../hooks/useAlerts'
+import { useToast } from '../features/dashboard/contexts/ToastContext'
 import { AlertBadge } from '../components/AlertBadge'
 import './AlertManagement.css'
 
 export const AlertManagement: React.FC = () => {
     const { alerts, loading, error, acknowledge, resolve } = useAlerts()
+    const { addToast } = useToast()
     const [filter, setFilter] = useState<'all' | 'open' | 'acknowledged' | 'resolved'>('all')
+
+    // Show error toast when error state changes
+    React.useEffect(() => {
+        if (error) {
+            addToast({
+                type: 'error',
+                title: 'Alert Management Error',
+                message: error,
+                duration: 6000
+            })
+        }
+    }, [error, addToast])
+
+    const handleAcknowledge = useCallback(
+        async (alertId: string, alertTitle: string) => {
+            try {
+                await acknowledge(alertId)
+                addToast({
+                    type: 'success',
+                    title: 'Alert Acknowledged',
+                    message: `"${alertTitle}" has been acknowledged`,
+                    duration: 4000
+                })
+            } catch (err) {
+                addToast({
+                    type: 'error',
+                    title: 'Acknowledgement Failed',
+                    message: err instanceof Error ? err.message : 'Failed to acknowledge alert',
+                    duration: 5000
+                })
+            }
+        },
+        [acknowledge, addToast]
+    )
+
+    const handleResolve = useCallback(
+        async (alertId: string, alertTitle: string) => {
+            try {
+                await resolve(alertId)
+                addToast({
+                    type: 'success',
+                    title: 'Alert Resolved',
+                    message: `"${alertTitle}" has been resolved`,
+                    duration: 4000
+                })
+            } catch (err) {
+                addToast({
+                    type: 'error',
+                    title: 'Resolution Failed',
+                    message: err instanceof Error ? err.message : 'Failed to resolve alert',
+                    duration: 5000
+                })
+            }
+        },
+        [resolve, addToast]
+    )
 
     const filteredAlerts = alerts.filter((alert) => {
         if (filter === 'all') return true
@@ -26,8 +84,6 @@ export const AlertManagement: React.FC = () => {
                     <AlertBadge count={warningCount} severity="warning" />
                 </div>
             </div>
-
-            {error && <div className="alert-error">{error}</div>}
 
             <div className="alert-filters">
                 <button
@@ -92,7 +148,7 @@ export const AlertManagement: React.FC = () => {
                                     {alert.status === 'open' && (
                                         <button
                                             className="action-btn acknowledge-btn"
-                                            onClick={() => acknowledge(alert.id)}
+                                            onClick={() => handleAcknowledge(alert.id, alert.title)}
                                             title="Acknowledge alert"
                                         >
                                             Ack
@@ -101,7 +157,7 @@ export const AlertManagement: React.FC = () => {
                                     {alert.status !== 'resolved' && (
                                         <button
                                             className="action-btn resolve-btn"
-                                            onClick={() => resolve(alert.id)}
+                                            onClick={() => handleResolve(alert.id, alert.title)}
                                             title="Resolve alert"
                                         >
                                             Resolve

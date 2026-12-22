@@ -77,6 +77,35 @@ public sealed class AlertRepository : IAlertRepository
         return entity == null ? null : MapToDomain(entity);
     }
 
+    public async Task<List<Alert>?> GetActiveAlertsBySourceAsync(string sourceType, Guid sourceId, CancellationToken cancellationToken = default)
+    {
+        // Parse source type string to AlertSource enum
+        if (!Enum.TryParse<AlertSource>(sourceType, out var alertSource))
+        {
+            // If sourceType is "Device", map to DeviceOffline
+            alertSource = sourceType switch
+            {
+                "Device" => AlertSource.DeviceOffline,
+                "Door" => AlertSource.DoorAccessUnauthorized,
+                "Sensor" => AlertSource.TemperatureThreshold,
+                _ => throw new ArgumentException($"Unknown source type: {sourceType}")
+            };
+        }
+
+        var entities = await _context.Alerts
+            .Where(x => x.Source == (int)alertSource &&
+                   (x.RelatedDeviceId == sourceId || x.RelatedAssetId == sourceId || x.RelatedSensorId == sourceId) &&
+                   (x.Status == (int)AlertStatus.Active || x.Status == (int)AlertStatus.Acknowledged))
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        if (entities.Count == 0)
+            return null;
+
+        return entities.Select(MapToDomain).ToList();
+    }
+
     public async Task AddAsync(Alert alert, CancellationToken cancellationToken = default)
     {
         var entity = MapToEntity(alert);

@@ -46,6 +46,11 @@ if (rabbitMQEnabled)
             x.AddConsumer<InventoryAssetRetiredConsumer>();
             x.AddConsumer<InventoryAssetMaintainedConsumer>();
 
+            // Alert consumers
+            x.AddConsumer<AlertRaisedConsumer>();
+            x.AddConsumer<AlertAcknowledgedConsumer>();
+            x.AddConsumer<AlertResolvedConsumer>();
+
             x.UsingRabbitMq((context, cfg) =>
             {
                 cfg.Host(rabbitHost, rabbitPort, rabbitVhost, h =>
@@ -150,9 +155,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint(
-            "/swagger/v1/swagger.json",
-            "DashboardService API v1");
+        options.SwaggerEndpoint("/swagger/v1/swagger.json","DashboardService API v1");
+        options.RoutePrefix = string.Empty; //This hosts Swagger UI directly at the root URL.
     });
 }
 

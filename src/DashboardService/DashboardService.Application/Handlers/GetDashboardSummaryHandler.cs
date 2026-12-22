@@ -42,8 +42,13 @@ public sealed class GetDashboardSummaryHandler : IRequestHandler<GetDashboardSum
             var assetsInMaintenance = await _projectionStore.CountAssetsByStatusAsync(2, cancellationToken);
             var retiredAssets = await _projectionStore.CountAssetsByStatusAsync(4, cancellationToken);
 
+            // Alert counts
+            var activeAlerts = await _projectionStore.CountAlertsByStatusAsync("Active", cancellationToken);
+            var acknowledgedAlerts = await _projectionStore.CountAlertsByStatusAsync("Acknowledged", cancellationToken);
+            var totalAlerts = await _projectionStore.CountAllAlertsAsync(cancellationToken);
+
             var operationalSummary = GenerateOperationalSummary(
-                totalAssets, totalDevices, onlineDevices, offlineDevices);
+                totalAssets, totalDevices, onlineDevices, offlineDevices, activeAlerts);
 
             var response = new DashboardSummaryResponse
             {
@@ -55,14 +60,16 @@ public sealed class GetDashboardSummaryHandler : IRequestHandler<GetDashboardSum
                 AvailableAssets = availableAssets,
                 AssetsInMaintenance = assetsInMaintenance,
                 RetiredAssets = retiredAssets,
+                ActiveAlerts = activeAlerts,
+                TemperatureWarnings = acknowledgedAlerts, // Repurposed for acknowledged alerts
                 OperationalSummary = operationalSummary,
                 GeneratedAtUtc = DateTimeOffset.UtcNow
             };
 
             _logger.LogInformation(
                 "Dashboard summary generated: {TotalAssets} assets, {TotalDevices} devices, " +
-                "{OnlineDevices} online, {OfflineDevices} offline",
-                totalAssets, totalDevices, onlineDevices, offlineDevices);
+                "{OnlineDevices} online, {OfflineDevices} offline, {ActiveAlerts} active alerts",
+                totalAssets, totalDevices, onlineDevices, offlineDevices, activeAlerts);
 
             return response;
         }
@@ -81,7 +88,8 @@ public sealed class GetDashboardSummaryHandler : IRequestHandler<GetDashboardSum
         int totalAssets,
         int totalDevices,
         int onlineDevices,
-        int offlineDevices)
+        int offlineDevices,
+        int activeAlerts)
     {
         if (totalAssets == 0 && totalDevices == 0)
             return "System initialized but no assets or devices registered yet.";
@@ -93,16 +101,20 @@ public sealed class GetDashboardSummaryHandler : IRequestHandler<GetDashboardSum
             ? (onlineDevices * 100) / totalDevices 
             : 0;
 
+        var alertSuffix = activeAlerts > 0 
+            ? $" {activeAlerts} active alert(s) require attention." 
+            : " No active alerts.";
+
         return deviceHealthPercentage switch
         {
             >= 95 => $"System healthy. {onlineDevices}/{totalDevices} devices online. " +
-                     $"{totalAssets} assets under management. All critical equipment monitored.",
+                     $"{totalAssets} assets under management. All critical equipment monitored." + alertSuffix,
             >= 80 => $"System operational. {onlineDevices}/{totalDevices} devices online. " +
-                     $"{offlineDevices} devices offline. {totalAssets} assets managed.",
+                     $"{offlineDevices} devices offline. {totalAssets} assets managed." + alertSuffix,
             >= 50 => $"Degraded performance. {onlineDevices}/{totalDevices} devices online. " +
-                     $"{offlineDevices} offline devices require investigation.",
+                     $"{offlineDevices} offline devices require investigation." + alertSuffix,
             _ => $"Critical alert. Only {onlineDevices}/{totalDevices} devices online. " +
-                 $"{offlineDevices} devices offline. Escalate to maintenance team immediately."
+                 $"{offlineDevices} devices offline. Escalate to maintenance team immediately." + alertSuffix
         };
     }
 }

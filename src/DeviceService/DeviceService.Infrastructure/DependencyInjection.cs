@@ -28,15 +28,52 @@ public static class DependencyInjection
 
         services.AddScoped<IDeviceRepository, DeviceRepository>();
         //services.AddScoped<IEventPublisher, NoOpEventPublisher>();
-        var rabbitEnabled = configuration.GetValue<bool>("RabbitMQ:Enabled");
-
-        if (rabbitEnabled)
+        var rabbitMQEnabledSection = configuration.GetSection("RabbitMQ:Enabled");
+        var rabbitMQEnabled = rabbitMQEnabledSection.Exists() && bool.TryParse(rabbitMQEnabledSection.Value, out var enabled) ? enabled : true;
+        if (rabbitMQEnabled)
         {
-            services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();
+            services.AddMassTransit(x =>
+            {
+                var rabbitHost = configuration["RabbitMQ:Host"] ?? "localhost";
+                var rabbitUser = configuration["RabbitMQ:Username"] ?? "guest";
+                var rabbitPassword = configuration["RabbitMQ:Password"] ?? "guest";
+                var rabbitVhost = configuration["RabbitMQ:VHost"] ?? "/";
+
+                // Parse port as integer and validate range
+                if (!int.TryParse(configuration["RabbitMQ:Port"], out var rabbitPort) || rabbitPort < 1 || rabbitPort > 65535)
+                {
+                    throw new InvalidOperationException(
+                        $"RabbitMQ:Port configuration is invalid. Expected an integer between 1 and 65535, got '{configuration["RabbitMQ:Port"]}'.");
+                } 
+
+                x.UsingRabbitMq((context, cfg) =>
+                {
+                    // Use URI-based host configuration with explicit port and virtual host
+                    cfg.Host(new Uri($"rabbitmq://{rabbitHost}:{rabbitPort}/{rabbitVhost}"), h =>
+                    {
+                        h.Username(rabbitUser);
+                        h.Password(rabbitPassword);
+                    });
+
+                    // Configure all consumers
+                    cfg.ConfigureEndpoints(context);
+
+                    // Retry policy: exponential backoff
+                    cfg.UseMessageRetry(r =>
+                    {
+                        r.Exponential(
+                            retryLimit: 3,
+                            minInterval: TimeSpan.FromMilliseconds(100),
+                            maxInterval: TimeSpan.FromSeconds(10),
+                            intervalDelta: TimeSpan.FromMilliseconds(50));
+                    });
+                });
+            });
         }
         else
         {
-            services.AddScoped<IEventPublisher, NoOpEventPublisher>();
+            // Use in-memory transport for testing
+            services.AddMassTransit(x => x.UsingInMemory());
         }
 
         // HttpClient for InventoryService integration

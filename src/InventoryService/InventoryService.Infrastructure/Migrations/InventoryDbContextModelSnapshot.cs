@@ -17,7 +17,7 @@ namespace InventoryService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -27,7 +27,8 @@ namespace InventoryService.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("AssetTag")
                         .IsRequired()
@@ -36,8 +37,10 @@ namespace InventoryService.Infrastructure.Migrations
                         .HasColumnName("asset_tag");
 
                     b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now() at time zone 'utc'");
 
                     b.Property<string>("Department")
                         .HasMaxLength(100)
@@ -56,7 +59,9 @@ namespace InventoryService.Infrastructure.Migrations
                         .HasColumnName("device_type");
 
                     b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
                     b.Property<string>("Location")
@@ -75,8 +80,10 @@ namespace InventoryService.Infrastructure.Migrations
                         .HasColumnName("status");
 
                     b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now() at time zone 'utc'");
 
                     b.HasKey("Id");
 
@@ -84,9 +91,28 @@ namespace InventoryService.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_inventory_asset_tag");
 
+                    b.HasIndex("Department")
+                        .HasDatabaseName("ix_inventory_department");
+
+                    b.HasIndex("Location")
+                        .HasDatabaseName("ix_inventory_location");
+
                     b.HasIndex("SerialNumber")
                         .IsUnique()
                         .HasDatabaseName("ux_inventory_serial_number");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_inventory_status");
+
+                    b.HasIndex("AssetTag", "SerialNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_inventory_asset_tag_serial_number");
+
+                    b.HasIndex("Department", "Status")
+                        .HasDatabaseName("ix_inventory_department_status");
+
+                    b.HasIndex("DeviceType", "Status")
+                        .HasDatabaseName("ix_inventory_device_type_status");
 
                     b.ToTable("inventory_items", (string)null);
                 });
@@ -96,7 +122,14 @@ namespace InventoryService.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
-                        .HasColumnName("id");
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now() at time zone 'utc'");
 
                     b.Property<string>("FromDepartment")
                         .HasMaxLength(100)
@@ -112,9 +145,23 @@ namespace InventoryService.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("inventory_id");
 
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_at");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("modified_by");
+
                     b.Property<int>("MovementType")
                         .HasColumnType("integer")
                         .HasColumnName("movement_type");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
 
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
@@ -130,10 +177,21 @@ namespace InventoryService.Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("to_location");
 
+                    b.Property<string>("UserId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_inventory_movements_created_at");
 
                     b.HasIndex("InventoryId")
                         .HasDatabaseName("ix_inventory_movements_inventory_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_inventory_movements_user_id");
 
                     b.HasIndex("InventoryId", "OccurredAt")
                         .HasDatabaseName("ix_inventory_movements_inventory_occurred");

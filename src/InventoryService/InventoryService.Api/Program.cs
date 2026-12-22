@@ -102,7 +102,8 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint(
             "/swagger/v1/swagger.json",
-            "Inventory.Api v1");
+            "Inventory API v1");
+        options.RoutePrefix = string.Empty; //This hosts Swagger UI directly at the root URL.
     });
 }
 

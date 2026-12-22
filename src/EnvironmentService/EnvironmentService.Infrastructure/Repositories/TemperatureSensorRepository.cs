@@ -31,11 +31,27 @@ public sealed class TemperatureSensorRepository : ITemperatureSensorRepository
     public async Task<List<TemperatureSensor>> GetActiveSensorsAsync(CancellationToken cancellationToken = default)
     {
         var entities = await _context.TemperatureSensors
-            .Where(x => x.Status == (int)SensorStatus.Active)
+            .Where(x => x.Status == (int)SensorStatus.Active && !x.IsDeleted)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
         return entities.Select(MapToDomain).ToList();
+    }
+
+    // Example: Get sensor by ID (active only)
+    public async Task<TemperatureSensorEntity?> GetActiveSensorByIdAsync(Guid id)
+    {
+        return await _context.TemperatureSensors
+            .FirstOrDefaultAsync(s => s.Id == id && !s.IsDeleted);
+    }
+
+    // Example: Get readings with sensor (allows access to deleted sensor data)
+    public async Task<IEnumerable<TemperatureReadingEntity>> GetReadingsBySensorIdAsync(Guid sensorId)
+    {
+        return await _context.TemperatureReadings
+            .Where(r => r.SensorId == sensorId)
+            .Include(r => r.Sensor)
+            .ToListAsync();
     }
 
     public async Task<TemperatureSensor?> GetBySensorCodeAsync(string sensorCode, CancellationToken cancellationToken = default)

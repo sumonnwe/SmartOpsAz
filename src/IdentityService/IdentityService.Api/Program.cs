@@ -41,15 +41,15 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint(
-            "/swagger/v1/swagger.json",
-            "IdentityService.Api v1");
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "IdentityService API v1");
+        options.RoutePrefix = string.Empty; //This hosts Swagger UI directly at the root URL.
     });
 
     // Seed development data

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { dashboardService, DashboardSummary } from '../services/dashboardService'
 import { useSignalR } from '../hooks/useSignalR'
 import './OperationalDashboard.css'
+import { AlertRealTimeEvent } from '../services/signalrService' // or appropriate path
 
 export const OperationalDashboard: React.FC = () => {
     const [dashboard, setDashboard] = useState<DashboardSummary | null>(null)
@@ -37,7 +38,7 @@ export const OperationalDashboard: React.FC = () => {
             dashboardService.getDashboardSummary().then(setDashboard)
         })
 
-        signalrService.onAlertCreated((alert: Record<string, unknown>) => {
+        signalrService.onAlertCreated((alert: AlertRealTimeEvent) => {
             console.log('New alert:', alert)
             dashboardService.getDashboardSummary().then(setDashboard)
         })

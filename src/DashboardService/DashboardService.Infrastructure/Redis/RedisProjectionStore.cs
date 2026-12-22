@@ -17,8 +17,10 @@ public sealed class RedisProjectionStore : IRedisProjectionStore
 
     private const string AssetKeyPrefix = "asset:";
     private const string DeviceKeyPrefix = "device:";
+    private const string AlertKeyPrefix = "alert:";
     private const string AssetCountKeyPrefix = "asset-count:";
     private const string DeviceCountKeyPrefix = "device-count:";
+    private const string AlertCountKeyPrefix = "alert-count:";
 
     public RedisProjectionStore(
         IConnectionMultiplexer redis,
@@ -248,6 +250,118 @@ public sealed class RedisProjectionStore : IRedisProjectionStore
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to count all assets");
+            return 0;
+        }
+    }
+
+    // ============= Alert Operations =============
+
+    public async Task<bool> AlertExistsAsync(Guid alertId, CancellationToken cancellationToken = default)
+    {
+        var db = _redis.GetDatabase();
+        return await db.KeyExistsAsync($"{AlertKeyPrefix}{alertId}");
+    }
+
+    public async Task<AlertReadModel?> GetAlertAsync(Guid alertId, CancellationToken cancellationToken = default)
+    {
+        var db = _redis.GetDatabase();
+        var json = await db.StringGetAsync($"{AlertKeyPrefix}{alertId}");
+
+        if (!json.HasValue)
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<AlertReadModel>(json.ToString());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to deserialize alert {AlertId}", alertId);
+            return null;
+        }
+    }
+
+    public async Task<IReadOnlyList<AlertReadModel>> GetAllAlertsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var server = _redis.GetServer(_redis.GetEndPoints().First());
+            var db = _redis.GetDatabase();
+            var keys = server.Keys(pattern: $"{AlertKeyPrefix}*");
+
+            var alerts = new List<AlertReadModel>();
+            foreach (var key in keys)
+            {
+                var json = await db.StringGetAsync(key);
+                if (json.HasValue)
+                {
+                    try
+                    {
+                        var alert = JsonSerializer.Deserialize<AlertReadModel>(json.ToString());
+                        if (alert != null)
+                            alerts.Add(alert);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Failed to deserialize alert from key {Key}", key);
+                    }
+                }
+            }
+
+            return alerts.AsReadOnly();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to retrieve all alerts");
+            return new List<AlertReadModel>().AsReadOnly();
+        }
+    }
+
+    public async Task UpdateAlertAsync(AlertReadModel alert, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var db = _redis.GetDatabase();
+            var json = JsonSerializer.Serialize(alert);
+
+            await db.StringSetAsync(
+                $"{AlertKeyPrefix}{alert.AlertId}",
+                json,
+                expiry: TimeSpan.FromHours(24));
+
+            _logger.LogDebug("Alert {AlertId} updated in Redis", alert.AlertId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update alert {AlertId}", alert.AlertId);
+            throw;
+        }
+    }
+
+    public async Task<int> CountAlertsByStatusAsync(string status, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var alerts = await GetAllAlertsAsync(cancellationToken);
+            return alerts.Count(a => a.Status.Equals(status, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to count alerts by status {Status}", status);
+            return 0;
+        }
+    }
+
+    public async Task<int> CountAllAlertsAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var alerts = await GetAllAlertsAsync(cancellationToken);
+            return alerts.Count;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to count all alerts");
             return 0;
         }
     }

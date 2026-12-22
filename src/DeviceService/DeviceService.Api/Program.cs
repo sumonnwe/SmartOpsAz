@@ -67,41 +67,8 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterDeviceRequestValidator>();
 
-// Infrastructure
+// Infrastructure - handles MassTransit configuration, DbContext, and repositories
 builder.Services.AddDeviceInfrastructure(builder.Configuration);
-var rabbitEnabled =
-           builder.Configuration.GetValue<bool>("RabbitMQ:Enabled", false);
-
- 
-if (rabbitEnabled)
-{
-    builder.Services.AddMassTransit(x =>
-    {
-        x.UsingRabbitMq((context, cfg) =>
-        {
-            var host = builder.Configuration["RabbitMQ:Host"] ?? "rabbitmq";
-            var port = builder.Configuration.GetValue<ushort>("RabbitMQ:Port", 5672);
-            var virtualHost = builder.Configuration["RabbitMQ:VirtualHost"] ?? "/";
-            var username = builder.Configuration["RabbitMQ:Username"] ?? "guest";
-            var password = builder.Configuration["RabbitMQ:Password"] ?? "guest";
-
-            cfg.Host(host, port, virtualHost, h =>
-            {
-                h.Username(username);
-                h.Password(password);
-            });
-        });
-
-        x.AddConsumer<AssetRetiredConsumer>();
-    });
-
-    builder.Services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();
-}
-else
-{
-    builder.Services.AddScoped<IEventPublisher, NoOpEventPublisher>();
-}
-
 
 // JWT authentication (reuse same configuration as InventoryService)
 var jwtSection = builder.Configuration.GetSection("Jwt");
@@ -155,9 +122,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint(
-            "/swagger/v1/swagger.json",
-            "DeviceService.Api v1");
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "DeviceService API v1");
+        options.RoutePrefix = string.Empty; //This hosts Swagger UI directly at the root URL.
     });
 }
 

@@ -22,8 +22,7 @@ public sealed class EnvironmentDbContext : DbContext
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(EnvironmentDbContext).Assembly);
 
-        // Global query filter: exclude soft-deleted sensors
-        modelBuilder.Entity<TemperatureSensorEntity>()
-            .HasQueryFilter(x => !x.IsDeleted);
+        // Global query filter removed: Soft-deleted sensors will be filtered in queries/services
+        // This prevents query filter conflicts with required relationships to readings
     }
 }

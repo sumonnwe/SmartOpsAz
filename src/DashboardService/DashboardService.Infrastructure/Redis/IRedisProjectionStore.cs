@@ -23,4 +23,12 @@ public interface IRedisProjectionStore
     Task<int> CountDevicesByStatusAsync(string status, CancellationToken cancellationToken = default);
     Task<int> CountAllDevicesAsync(CancellationToken cancellationToken = default);
     Task<int> CountAllAssetsAsync(CancellationToken cancellationToken = default);
+
+    // Alert operations
+    Task<bool> AlertExistsAsync(Guid alertId, CancellationToken cancellationToken = default);
+    Task<AlertReadModel?> GetAlertAsync(Guid alertId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AlertReadModel>> GetAllAlertsAsync(CancellationToken cancellationToken = default);
+    Task UpdateAlertAsync(AlertReadModel alert, CancellationToken cancellationToken = default);
+    Task<int> CountAlertsByStatusAsync(string status, CancellationToken cancellationToken = default);
+    Task<int> CountAllAlertsAsync(CancellationToken cancellationToken = default);
 }

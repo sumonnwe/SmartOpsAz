@@ -90,7 +90,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "NotificationService API v1");
-        options.RoutePrefix = string.Empty;
+        options.RoutePrefix = string.Empty; //This hosts Swagger UI directly at the root URL.
     });
 }
 

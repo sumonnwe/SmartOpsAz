@@ -29,6 +29,12 @@ public interface IAlertRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets all active alerts by source type and source ID.
+    /// Used for resolving related alerts when source events are recovered.
+    /// </summary>
+    Task<List<Alert>?> GetActiveAlertsBySourceAsync(string sourceType, Guid sourceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Checks if an alert with the same source event ID already exists.
     /// Used for idempotency.
     /// </summary>

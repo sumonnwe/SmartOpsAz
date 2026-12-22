@@ -288,7 +288,11 @@ export interface DashboardSummary {
   offlineDevices: number
   warningDevices: number
   criticalDevices: number
-  lastUpdatedUtc: string
+  activeAlerts: number
+  temperatureWarnings: number
+  todayDoorEvents: number
+  operationalSummary: string
+  generatedAtUtc: string
 }
 
 // ============================================

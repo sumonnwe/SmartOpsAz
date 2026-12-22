@@ -13,12 +13,16 @@ namespace InventoryService.Tests.Application;
 internal class InMemoryInventoryMovementRepository : IInventoryMovementRepository
 {
     private readonly List<(Guid, int, string?, string?, string?, string?, DateTime)> _movements = new();
-
-    public Task AddAsync(Guid inventoryId, int movementType, string? fromDepartment, string? toDepartment,
-        string? fromLocation, string? toLocation, DateTime occurredAt, CancellationToken cancellationToken)
+     
+    public Task AddAsync(Guid inventoryId, int movementType, string? fromDepartment, string? toDepartment, string? fromLocation, string? toLocation, DateTime occurredAt, string? userId = null, string? notes = null, CancellationToken cancellationToken = default)
     {
         _movements.Add((inventoryId, movementType, fromDepartment, toDepartment, fromLocation, toLocation, occurredAt));
         return Task.CompletedTask;
+    }
+
+    public Task<List<AssetHistoryDto>> GetAssetHistoryAsync(Guid assetId, CancellationToken cancellationToken)
+    {
+        throw new NotImplementedException();
     }
 
     public Task<List<(int MovementType, string? FromDepartment, string? ToDepartment, string? FromLocation, string? ToLocation, DateTime OccurredAt)>>
@@ -30,41 +34,13 @@ internal class InMemoryInventoryMovementRepository : IInventoryMovementRepositor
             .ToList();
         return Task.FromResult(result);
     }
-}
 
-internal class InMemoryInventoryRepository : IInventoryRepository
-{
-    private readonly Dictionary<Guid, InventoryItem> _items = new();
-
-    public Task AddAsync(InventoryItem item, CancellationToken cancellationToken)
-    {
-        _items[item.Id] = item;
-        return Task.CompletedTask;
-    }
-
-    public Task<InventoryItem?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
-    {
-        _items.TryGetValue(id, out var item);
-        return Task.FromResult(item);
-    }
-
-    public Task UpdateAsync(InventoryItem item, CancellationToken cancellationToken)
-    {
-        _items[item.Id] = item;
-        return Task.CompletedTask;
-    }
-
-    Task<bool> IInventoryRepository.ExistsByAssetTagAsync(string assetTag, CancellationToken cancellationToken)
+    public Task<List<AssetHistoryDto>> GetHistoryByUserIdAsync(string userId, DateTime startDate, DateTime endDate, CancellationToken cancellationToken)
     {
         throw new NotImplementedException();
     }
 
-    Task<bool> IInventoryRepository.ExistsBySerialNumberAsync(string serialNumber, CancellationToken cancellationToken)
-    {
-        throw new NotImplementedException();
-    }
-
-    Task<(List<InventoryItem> Items, int TotalCount)> IInventoryRepository.SearchAsync(string? search, int? status, string? department, string? location, string? deviceType, int page, int pageSize, CancellationToken cancellationToken)
+    public Task<int> GetMovementCountAsync(Guid inventoryId, CancellationToken cancellationToken)
     {
         throw new NotImplementedException();
     }

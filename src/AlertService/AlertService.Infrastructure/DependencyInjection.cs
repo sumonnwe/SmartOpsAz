@@ -47,22 +47,23 @@ public static class DependencyInjection
         {
             services.AddMassTransit(x =>
             {
-                var rabbitHost = configuration["RabbitMQ:Host"] ?? "localhost";
-                var rabbitPortStr = configuration["RabbitMQ:Port"] ?? "5672";
+                var rabbitHost = configuration["RabbitMQ:Host"] ?? "localhost"; 
                 var rabbitUser = configuration["RabbitMQ:Username"] ?? "guest";
                 var rabbitPassword = configuration["RabbitMQ:Password"] ?? "guest";
                 var rabbitVhost = configuration["RabbitMQ:VHost"] ?? "/";
 
                 // Parse port as integer and validate range
-                if (!int.TryParse(rabbitPortStr, out var rabbitPort) || rabbitPort < 1 || rabbitPort > 65535)
+                if (!int.TryParse(configuration["RabbitMQ:Port"], out var rabbitPort) || rabbitPort < 1 || rabbitPort > 65535)
                 {
                     throw new InvalidOperationException(
-                        $"RabbitMQ:Port configuration is invalid. Expected an integer between 1 and 65535, got '{rabbitPortStr}'.");
+                        $"RabbitMQ:Port configuration is invalid. Expected an integer between 1 and 65535, got '{configuration["RabbitMQ:Port"]}'.");
                 }
 
                 // Add consumers for incoming events
                 x.AddConsumer<DeviceOfflineConsumer>();
+                x.AddConsumer<DeviceRecoveredConsumer>();
                 x.AddConsumer<TemperatureAlertConsumer>();
+                x.AddConsumer<SecurityIncidentConsumer>();
 
                 x.UsingRabbitMq((context, cfg) =>
                 {
@@ -94,8 +95,15 @@ public static class DependencyInjection
             services.AddMassTransit(x => x.UsingInMemory());
         }
 
-        // Event Publisher
-        services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();
+        // Event Publisher - conditional based on RabbitMQ configuration
+        if (rabbitMQEnabled)
+        {
+            services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();
+        }
+        else
+        {
+            services.AddScoped<IEventPublisher, NoOpEventPublisher>();
+        }
 
         // Health checks
         services.AddHealthChecks().AddDbContextCheck<AlertDbContext>();

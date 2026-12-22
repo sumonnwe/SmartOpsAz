@@ -1,6 +1,7 @@
 //csharp src/InventoryService/InventoryService.Infrastructure/DependencyInjection.cs
 using InventoryService.Application.Interfaces;
 using InventoryService.Infrastructure.Messaging;
+using InventoryService.Infrastructure.Messaging.Consumers;
 using InventoryService.Infrastructure.Persistence;
 using InventoryService.Infrastructure.Repositories;
 using MassTransit; 
@@ -28,29 +29,69 @@ public static class DependencyInjection
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<IInventoryMovementRepository, InventoryMovementRepository>();
 
-        // Register MassTransit and RabbitMQ transport
-        services.AddMassTransit(x =>
+        // Check if RabbitMQ is enabled
+        var rabbitMQEnabledSection = configuration.GetSection("RabbitMQ:Enabled");
+        var rabbitMQEnabled = rabbitMQEnabledSection.Exists() && bool.TryParse(rabbitMQEnabledSection.Value, out var enabled) ? enabled : true;
+
+        if (rabbitMQEnabled)
         {
-            x.SetKebabCaseEndpointNameFormatter();
-
-            x.UsingRabbitMq((context, cfg) =>
+            // Register MassTransit with RabbitMQ transport
+            services.AddMassTransit(x =>
             {
-                var host = configuration["RabbitMQ:Host"] ?? "localhost";
-                var username = configuration["RabbitMQ:Username"] ?? "guest";
-                var password = configuration["RabbitMQ:Password"] ?? "guest";
+                x.SetKebabCaseEndpointNameFormatter();
 
-                cfg.Host(host, "/", h =>
+                // Register consumers for incoming events
+                x.AddConsumer<DeviceOfflineConsumer>();
+                x.AddConsumer<DeviceRecoveredConsumer>();
+                x.AddConsumer<SecurityIncidentConsumer>();
+
+                x.UsingRabbitMq((context, cfg) =>
                 {
-                    h.Username(username);
-                    h.Password(password);
+                    var host = configuration["RabbitMQ:Host"] ?? "localhost";
+                    var username = configuration["RabbitMQ:Username"] ?? "guest";
+                    var password = configuration["RabbitMQ:Password"] ?? "guest";
+                    var port = ushort.TryParse(configuration["RabbitMQ:Port"], out var p) ? p : (ushort)5672;
+                    var vhost = configuration["RabbitMQ:VHost"] ?? "/";
+
+                    cfg.Host(new Uri($"rabbitmq://{host}:{port}{vhost}"), h =>
+                    {
+                        h.Username(username);
+                        h.Password(password);
+                    });
+
+                    cfg.ConfigureEndpoints(context);
+
+                    // Retry policy: exponential backoff
+                    cfg.UseMessageRetry(r =>
+                    {
+                        r.Exponential(
+                            retryLimit: 3,
+                            minInterval: TimeSpan.FromMilliseconds(100),
+                            maxInterval: TimeSpan.FromSeconds(10),
+                            intervalDelta: TimeSpan.FromMilliseconds(50));
+                    });
                 });
-
-                cfg.ConfigureEndpoints(context);
             });
-        });
 
-        // Event publishing
-        services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();
+            // Event publishing via RabbitMQ
+            services.AddScoped<IEventPublisher, RabbitMQEventPublisher>();
+        }
+        else
+        {
+            // Use in-memory transport for testing
+            services.AddMassTransit(x =>
+            {
+                // Register consumers for in-memory transport
+                x.AddConsumer<DeviceOfflineConsumer>();
+                x.AddConsumer<DeviceRecoveredConsumer>();
+                x.AddConsumer<SecurityIncidentConsumer>();
+
+                x.UsingInMemory();
+            });
+
+            // Event publishing no-op for development
+            services.AddScoped<IEventPublisher, NoOpEventPublisher>();
+        }
 
         return services;
     }

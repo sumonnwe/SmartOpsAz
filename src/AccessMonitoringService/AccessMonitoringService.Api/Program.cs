@@ -87,8 +87,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AccessMonitoringService.Api v1");
-        options.RoutePrefix = string.Empty;
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "AccessMonitoringService API v1");
+        options.RoutePrefix = string.Empty; //This hosts Swagger UI directly at the root URL.
     });
 }
 
